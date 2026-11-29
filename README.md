@@ -1,5 +1,9 @@
 # Smart Digital Well-Being System for PC and Mobile Gaming Using Physiological Data
 
+## Hashnode
+
+https://hashnode.com/@vishwasvarma
+
 ## 1. Project Overview
 
 The Smart Digital Well-Being System is a cross-platform application designed to monitor gaming activities on both Windows computers and Android mobile devices.
