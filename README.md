@@ -4,7 +4,90 @@
 
 https://hashnode.com/@vishwasvarma
 
-## 1. Project Overview
+---
+
+## Current Status (updated)
+
+This section reflects the actual implementation. Sections 1-18 below are the
+original proposal and are kept for history; some describe an older
+Windows + Android architecture. The current scope is **Windows desktop + React
+web + Python backend only. There is no Android application.**
+
+### Scope
+
+- Windows monitoring application (Python)
+- FastAPI backend + SQLite (planned)
+- React web dashboard (planned)
+- Smartwatch integration deferred to the final phase
+
+### Implemented so far
+
+| Area | Status |
+|---|---|
+| Process enumeration (Tool Help via ctypes) | Working |
+| Process details (path, creation time, running time, status) | Working |
+| Foreground window / HWND / title | Working |
+| CPU and memory measurement (two-snapshot CPU delta) | Working |
+| Top-10 CPU and memory ranking | Working |
+| 12-field process record schema | Preserved |
+| Modular Windows monitor (`Windows/`) | Working |
+| SQLite identification cache | Working |
+| IGDB authentication + executable lookup | Implemented |
+| Hybrid game classifier (cache, launcher, IGDB, RAWG, evidence) | Working |
+| Game / Non-game / Unknown separation | Working |
+| IGDB credentials configured | Pending (add to `Backend/.env`) |
+| Session tracking / backend API / web UI / ML / smartwatch | Pending |
+
+### Project layout (actual)
+
+```text
+D:\Digital-Well-Being\
+    Backend\        # config, cache, IGDB/RAWG services, hybrid classifier
+    Windows\        # process monitor modules + entry point
+    Frontend\       # (empty, planned)
+    Model\          # (empty, planned)
+    venv\           # Python virtual environment (not committed)
+```
+
+### Quick start
+
+```powershell
+.\venv\Scripts\Activate.ps1
+
+# One collection cycle, online lookup enabled only if credentials exist
+python -m Windows.main --once
+
+# Continuous monitoring
+python -m Windows.main --loop --interval 30
+
+# Offline mode (no IGDB/RAWG calls)
+python -m Windows.main --once --offline
+```
+
+### Credentials
+
+Copy `Backend\.env.example` to `Backend\.env` and fill in:
+
+```env
+TWITCH_CLIENT_ID=your_twitch_client_id
+TWITCH_CLIENT_SECRET=your_twitch_client_secret
+RAWG_API_KEY=            # optional
+```
+
+`Backend\.env` and `*.db` files are excluded from Git.
+
+### Known limitations
+
+- The legacy `Windows\process_monitor.py` is kept unchanged for reference. It
+  still contains its original `PROCESSENTRY32W` bug; the new modular monitor in
+  `Windows\` is the working implementation.
+- The hybrid classifier only returns `Game` with sufficient evidence. A missing
+  online match produces `Unknown`, never `Non-game`.
+- Session tracking, FastAPI backend, React dashboard, physiological data, and
+  stress estimation are not implemented yet.
+
+---
+
 
 The Smart Digital Well-Being System is a cross-platform application designed to monitor gaming activities on both Windows computers and Android mobile devices.
 
