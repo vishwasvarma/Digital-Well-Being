@@ -1,8 +1,7 @@
-﻿r"""Windows monitoring entry point.
+r"""Windows monitoring entry point.
 
 Collects all running processes, separates them into Game / Non-game / Unknown
-using the hybrid classifier, and prints a summary. Run once with --once or
-continuously with --loop.
+using the hybrid classifier, tracks game sessions, and prints a summary.
 
 Usage:
     python -m Windows.main --once
@@ -28,14 +27,16 @@ try:
         display_top_memory_processes,
     )
     from .game_classifier import classify_windows_processes
+    from .session_tracker import SessionTracker
 except ImportError:
-    # Allow `python Windows\main.py` (no parent package) as well as -m.
+    # Allow python Windows\main.py (no parent package) as well as -m.
     from Windows.monitor import (  # type: ignore
         collect_processes,
         display_top_cpu_processes,
         display_top_memory_processes,
     )
     from Windows.game_classifier import classify_windows_processes  # type: ignore
+    from Windows.session_tracker import SessionTracker  # type: ignore
 
 
 def collect_and_classify(use_online=True, use_cache=True, resource_interval=1.0):
@@ -76,7 +77,66 @@ def _print_group(title, results, include_game_name=False):
         print(line)
 
 
-def run_once(use_online=True, use_cache=True, show_details=False):
+def _format_duration(seconds):
+    seconds = int(max(0, seconds or 0))
+    h = seconds // 3600
+    m = (seconds % 3600) // 60
+    s = seconds % 60
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
+
+def _print_sessions(tracker, session_event=None):
+    active = tracker.get_active()
+    history = tracker.get_history(limit=10)
+    print("\n" + "=" * 100)
+    print(f"ACTIVE GAME SESSIONS ({len(active)})")
+    print("=" * 100)
+    if not active:
+        print("  (none)")
+    else:
+        print(f"{'Game':<30}{'PIDs':<24}{'Started (UTC)':<26}{'Status':<12}{'Samples':>8}")
+        print("-" * 100)
+        for s in active:
+            pids = ",".join(str(p) for p in (s.get("process_ids") or [])[:4])
+            if len(s.get("process_ids") or []) > 4:
+                pids += ",..."
+            summary = s.get("resource_summary") or {}
+            print(
+                f"{str(s.get('game_name') or '')[:29]:<30}"
+                f"{pids[:23]:<24}"
+                f"{str(s.get('start_time') or '')[:25]:<26}"
+                f"{str(s.get('session_status') or ''):<12}"
+                f"{int(summary.get('sample_count') or 0):>8}"
+            )
+
+    if session_event:
+        for label in ("started", "ended"):
+            items = session_event.get(label) or []
+            if items:
+                print(f"\nSessions {label}: " + ", ".join(
+                    f"{i.get('game_name')} ({i.get('session_status')}, {_format_duration(i.get('duration_seconds'))})"
+                    for i in items
+                ))
+
+    print("\n" + "=" * 100)
+    print("RECENT SESSION HISTORY (latest 10)")
+    print("=" * 100)
+    if not history:
+        print("  (none)")
+        return
+    print(f"{'Game':<30}{'Status':<12}{'Duration':<12}{'Start (UTC)':<26}{'Source':<18}")
+    print("-" * 100)
+    for s in history:
+        print(
+            f"{str(s.get('game_name') or '')[:29]:<30}"
+            f"{str(s.get('session_status') or ''):<12}"
+            f"{_format_duration(s.get('duration_seconds')):<12}"
+            f"{str(s.get('start_time') or '')[:25]:<26}"
+            f"{str(s.get('detection_source') or '-')[:17]:<18}"
+        )
+
+
+def run_once(use_online=True, use_cache=True, show_details=False, tracker=None):
     processes, grouped = collect_and_classify(
         use_online=use_online, use_cache=use_cache
     )
@@ -95,6 +155,12 @@ def run_once(use_online=True, use_cache=True, show_details=False):
     display_top_cpu_processes(processes)
     display_top_memory_processes(processes)
 
+    session_event = None
+    if tracker is not None:
+        process_by_pid = {p.get("process_id"): p for p in processes}
+        session_event = tracker.sync(grouped.get("Game", []), process_by_pid=process_by_pid)
+        _print_sessions(tracker, session_event=session_event)
+
     if show_details:
         try:
             from .monitor import display_process_details
@@ -102,15 +168,23 @@ def run_once(use_online=True, use_cache=True, show_details=False):
             from Windows.monitor import display_process_details  # type: ignore
 
         display_process_details(processes)
+    return processes, grouped, session_event
 
 
 def run_loop(interval, use_online, use_cache):
     print(f"Monitoring every {interval}s. Press Ctrl+C to stop.")
+    tracker = SessionTracker()
+    resumed = tracker.load_active_sessions()
+    if resumed:
+        print(f"Resumed {resumed} active session(s) from previous run (will close if not running).")
     try:
         while True:
-            run_once(use_online=use_online, use_cache=use_cache)
+            run_once(use_online=use_online, use_cache=use_cache, tracker=tracker)
             time.sleep(max(1, interval))
     except KeyboardInterrupt:
+        ended = tracker.end_all(status="ended")
+        if ended:
+            print(f"\nClosed {len(ended)} active session(s) on shutdown.")
         print("\nStopping monitor (graceful shutdown).")
 
 
@@ -148,11 +222,15 @@ def main(argv=None):
         if args.loop:
             run_loop(args.interval, use_online, use_cache)
         else:
+            tracker = SessionTracker()
+            tracker.load_active_sessions()
             run_once(
                 use_online=use_online,
                 use_cache=use_cache,
                 show_details=args.details,
+                tracker=tracker,
             )
+            # For --once, leave still-running games as active (not ended); do not close.
     except Exception:
         print("\nFULL ERROR DETAILS:")
         traceback.print_exc()

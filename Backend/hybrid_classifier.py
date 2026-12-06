@@ -86,6 +86,18 @@ SYSTEM_PATH_PREFIXES = (
     os.path.join(os.getenv("SystemRoot") or r"C:\Windows", "").lower(),
 )
 
+# Paths that indicate developer/tooling executables; prevents false-positive
+# IGDB matches for generic tool names (e.g. pet.exe from VS Code Python ext).
+NON_GAME_PATH_MARKERS = (
+    "\\.vscode\\extensions\\",
+    "\\python-env-tools\\",
+    "\\microsoft\\windowsapps\\",
+    "\\windows kits\\",
+    "\\common files\\",
+    "\\program files\\git\\",
+    "\\program files\\nodejs\\",
+)
+
 
 def _normalise_process_name(value):
     return (value or "").strip().lower()
@@ -130,6 +142,13 @@ def _in_system_directory(process):
     return False
 
 
+def _in_known_tool_directory(process):
+    path = (process.get("executable_path") or "").lower()
+    if not path:
+        return False
+    return any(marker in path for marker in NON_GAME_PATH_MARKERS)
+
+
 def classify_process(
     process,
     igdb=None,
@@ -171,6 +190,15 @@ def classify_process(
             source="system-process",
             confidence=0.8,
             reason="known system or application executable",
+        )
+
+    if _in_known_tool_directory(process):
+        return _result(
+            process,
+            "Non-game",
+            source="tool-path",
+            confidence=0.75,
+            reason="known developer/tooling executable path",
         )
 
     if use_cache:

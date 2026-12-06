@@ -35,8 +35,9 @@ web + Python backend only. There is no Android application.**
 | IGDB authentication + executable lookup | Implemented |
 | Hybrid game classifier (cache, launcher, IGDB, RAWG, evidence) | Working |
 | Game / Non-game / Unknown separation | Working |
-| IGDB credentials configured | Pending (add to `Backend/.env`) |
-| Session tracking / backend API / web UI / ML / smartwatch | Pending |
+| IGDB credentials configured | Working (`Backend/.env`) |
+| Gaming session tracking (SQLite, multi-process, resume/close) | Working |
+| Backend API / web UI / ML / smartwatch | Pending |
 
 ### Project layout (actual)
 
@@ -83,8 +84,7 @@ RAWG_API_KEY=            # optional
   `Windows\` is the working implementation.
 - The hybrid classifier only returns `Game` with sufficient evidence. A missing
   online match produces `Unknown`, never `Non-game`.
-- Session tracking, FastAPI backend, React dashboard, physiological data, and
-  stress estimation are not implemented yet.
+- Session tracking is local/SQLite only (no backend API sync yet); FastAPI backend, React dashboard, physiological data, and stress estimation are not implemented yet.
 
 ---
 
