@@ -162,6 +162,28 @@ def close_open_sessions(end_time=None, status="interrupted", db_path=None):
         conn.close()
 
 
+def get_session(session_id, db_path=None):
+    """Return a single session by its database id, or None when missing."""
+    conn = _connect(db_path)
+    try:
+        row = conn.execute(
+            "SELECT * FROM gaming_sessions WHERE id = ?",
+            (int(session_id),),
+        ).fetchone()
+        if row is None:
+            return None
+        item = dict(row)
+        for key in ("process_ids", "resource_summary"):
+            if item.get(key):
+                try:
+                    item[key] = json.loads(item[key])
+                except Exception:
+                    pass
+        return item
+    finally:
+        conn.close()
+
+
 def list_sessions(limit=50, status=None, db_path=None):
     conn = _connect(db_path)
     try:

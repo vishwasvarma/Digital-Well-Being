@@ -16,28 +16,29 @@ web + Python backend only. There is no Android application.**
 ### Scope
 
 - Windows monitoring application (Python)
-- FastAPI backend + SQLite (planned)
-- React web dashboard (planned)
-- Smartwatch integration deferred to the final phase
+- FastAPI backend + SQLite
+- React web dashboard
+- Smartwatch integration
 
 ### Implemented so far
 
-| Area | Status |
-|---|---|
-| Process enumeration (Tool Help via ctypes) | Working |
-| Process details (path, creation time, running time, status) | Working |
-| Foreground window / HWND / title | Working |
-| CPU and memory measurement (two-snapshot CPU delta) | Working |
-| Top-10 CPU and memory ranking | Working |
-| 12-field process record schema | Preserved |
-| Modular Windows monitor (`Windows/`) | Working |
-| SQLite identification cache | Working |
-| IGDB authentication + executable lookup | Implemented |
-| Hybrid game classifier (cache, launcher, IGDB, RAWG, evidence) | Working |
-| Game / Non-game / Unknown separation | Working |
-| IGDB credentials configured | Working (`Backend/.env`) |
-| Gaming session tracking (SQLite, multi-process, resume/close) | Working |
-| Backend API / web UI / ML / smartwatch | Pending |
+| Area                                                           | Status                   |
+| -------------------------------------------------------------- | ------------------------ |
+| Process enumeration (Tool Help via ctypes)                     | Working                  |
+| Process details (path, creation time, running time, status)    | Working                  |
+| Foreground window / HWND / title                               | Working                  |
+| CPU and memory measurement (two-snapshot CPU delta)            | Working                  |
+| Top-10 CPU and memory ranking                                  | Working                  |
+| 12-field process record schema                                 | Preserved                |
+| Modular Windows monitor (`Windows/`)                           | Working                  |
+| SQLite identification cache                                    | Working                  |
+| IGDB authentication + executable lookup                        | Implemented              |
+| Hybrid game classifier (cache, launcher, IGDB, RAWG, evidence) | Working                  |
+| Game / Non-game / Unknown separation                           | Working                  |
+| IGDB credentials configured                                    | Working (`Backend/.env`) |
+| Gaming session tracking (SQLite, multi-process, resume/close)  | Working                  |
+| FastAPI backend API (SQLite storage)                        | Working                  |
+| Web UI / ML / smartwatch integration                       | Pending                  |
 
 ### Project layout (actual)
 
@@ -84,10 +85,10 @@ RAWG_API_KEY=            # optional
   `Windows\` is the working implementation.
 - The hybrid classifier only returns `Game` with sufficient evidence. A missing
   online match produces `Unknown`, never `Non-game`.
-- Session tracking is local/SQLite only (no backend API sync yet); FastAPI backend, React dashboard, physiological data, and stress estimation are not implemented yet.
+- Session tracking is stored in SQLite and served through the new FastAPI backend (Phase 5 added the REST API); the Windows monitor client is not wired to the backend yet.
+- React dashboard, physiological data ingestion, and stress estimation are pending later phases.
 
 ---
-
 
 The Smart Digital Well-Being System is a cross-platform application designed to monitor gaming activities on both Windows computers and Android mobile devices.
 

@@ -7,8 +7,8 @@ Modules:
     resource_monitor   - CPU and memory measurement
     monitor            - orchestrator producing 12-field process records
     game_classifier    - bridge to the hybrid classifier
-    session_tracker    - Phase 4 placeholder (no persistence yet)
-    api_client         - Phase 5 placeholder (backend not built yet)
+    session_tracker    - Phase 4 session persistence via SQLite
+    api_client         - Phase 5 client for the FastAPI backend
 """
 
 __all__ = [

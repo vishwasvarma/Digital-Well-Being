@@ -1,4 +1,4 @@
-﻿# Core Windows monitoring
+# Core Windows monitoring
 pywin32>=306
 psutil>=7.0.0
 
@@ -6,9 +6,11 @@ psutil>=7.0.0
 requests>=2.31.0
 python-dotenv>=1.0.1
 
-# Backend (Phase 5+)
-# fastapi>=0.115.0
-# uvicorn>=0.30.0
+# Backend (Phase 5)
+fastapi>=0.115.0
+uvicorn>=0.30.0
+sqlalchemy>=2.0.0
+pydantic>=2.0.0
 
 # Data / ML (Phase 7+)
 # pandas>=2.2.0
