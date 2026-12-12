@@ -38,7 +38,8 @@ web + Python backend only. There is no Android application.**
 | IGDB credentials configured                                    | Working (`Backend/.env`) |
 | Gaming session tracking (SQLite, multi-process, resume/close)  | Working                  |
 | FastAPI backend API (SQLite storage)                        | Working                  |
-| Web UI / ML / smartwatch integration                       | Pending                  |
+| Physiological provider architecture (mock + CSV/JSON import)| Working (Phase 6)        |
+| Web UI / ML / live smartwatch integration                  | Pending                  |
 
 ### Project layout (actual)
 
@@ -86,7 +87,9 @@ RAWG_API_KEY=            # optional
 - The hybrid classifier only returns `Game` with sufficient evidence. A missing
   online match produces `Unknown`, never `Non-game`.
 - Session tracking is stored in SQLite and served through the new FastAPI backend (Phase 5 added the REST API); the Windows monitor client is not wired to the backend yet.
-- React dashboard, physiological data ingestion, and stress estimation are pending later phases.
+- Physiological data uses a provider architecture (Phase 6): a mock provider and a CSV/JSON import provider are working. Live smartwatch hardware integration is intentionally deferred until a device is available.
+- Vendor smartwatch stress scores are stored as unvalidated data and never treated as clinical measurements.
+- React dashboard and ML-based stress prediction are pending later phases.
 
 ---
 

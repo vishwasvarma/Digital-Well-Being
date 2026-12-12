@@ -1,0 +1,6 @@
+metric_type,metric_value,unit,timestamp,device,data_quality,is_clinically_validated
+heart_rate,72,bpm,2026-12-08T09:00:00Z,boat-xtend,good,false
+heart_rate,76,bpm,2026-12-08T09:05:00Z,boat-xtend,good,false
+heart_rate,81,bpm,2026-12-08T09:10:00Z,boat-xtend,fair,false
+hrv,48,ms,2026-12-08T09:00:00Z,boat-xtend,fair,false
+stress_score,35,,2026-12-08T09:00:00Z,boat-xtend,unknown,false

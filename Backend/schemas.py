@@ -111,17 +111,50 @@ class PhysiologicalRecordCreate(BaseModel):
     metric_value: float
     unit: str | None = None
     timestamp: datetime | None = None
+    device: str | None = None
+    data_quality: str | None = None
+    is_clinically_validated: bool = False
+    original_metric_name: str | None = None
     source_metadata: dict[str, Any] | None = None
 
 
 class PhysiologicalRecordResponse(BaseModel):
-    id: int
+    id: int | None = None
     provider: str
+    device: str | None = None
     metric_type: str
     metric_value: float
     unit: str | None = None
     timestamp: datetime | None = None
+    data_quality: str = "unknown"
+    is_clinically_validated: bool = False
+    original_metric_name: str | None = None
     source_metadata: dict[str, Any] | None = None
+
+
+class PhysiologyProviderInfo(BaseModel):
+    name: str
+    device: str | None = None
+    description: str = ""
+    available: bool = True
+    hardware_required: bool = False
+
+
+class PhysiologySyncRequest(BaseModel):
+    provider: str
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    options: dict[str, Any] = {}
+
+
+class PhysiologySyncResponse(BaseModel):
+    provider: str
+    fetched: int = 0
+    stored: int = 0
+    skipped: int = 0
+    metrics: list[str] = []
+    estimated_stress: float | None = None
+    records: list[PhysiologicalRecordResponse] = []
 
 
 class StressRecordResponse(BaseModel):

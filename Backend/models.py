@@ -67,10 +67,18 @@ class PhysiologicalRecord(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     provider: Mapped[str] = mapped_column(String, nullable=False)
-    metric_type: Mapped[str] = mapped_column(String, nullable=False)
+    device: Mapped[str | None] = mapped_column(String, nullable=True)
+    metric_type: Mapped[str] = mapped_column(String, nullable=False, index=True)
     metric_value: Mapped[float] = mapped_column(Float, nullable=False)
     unit: Mapped[str | None] = mapped_column(String, nullable=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+    data_quality: Mapped[str] = mapped_column(
+        String, nullable=False, default="unknown"
+    )
+    is_clinically_validated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    original_metric_name: Mapped[str | None] = mapped_column(String, nullable=True)
     source_metadata: Mapped[dict | None] = mapped_column(SQLA_JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=_utcnow

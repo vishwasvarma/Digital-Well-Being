@@ -26,6 +26,29 @@ def get_db():
         db.close()
 
 
+# Columns added after the original Phase 5 physiology table shipped.  SQLite's
+# CREATE TABLE IF NOT EXISTS does not alter existing tables, so add any missing
+# columns in place to keep older databases usable.
+_PHYSIOLOGY_MIGRATIONS = {
+    "device": "VARCHAR",
+    "data_quality": "VARCHAR NOT NULL DEFAULT 'unknown'",
+    "is_clinically_validated": "BOOLEAN NOT NULL DEFAULT 0",
+    "original_metric_name": "VARCHAR",
+}
+
+
+def _apply_sqlite_migrations(conn):
+    rows = conn.execute(text("PRAGMA table_info(physiological_records)")).fetchall()
+    existing = {row[1] for row in rows}
+    if not existing:
+        return
+    for column, ddl in _PHYSIOLOGY_MIGRATIONS.items():
+        if column not in existing:
+            conn.execute(
+                text(f"ALTER TABLE physiological_records ADD COLUMN {column} {ddl}")
+            )
+
+
 def init_db():
     """Create the SQLite schema when missing and return the database path."""
     from . import models  # noqa: F401  # registers models on Base.metadata
@@ -39,4 +62,8 @@ def init_db():
                 conn.execute(text(statement))
 
     Base.metadata.create_all(bind=engine, checkfirst=True)
+
+    with engine.begin() as conn:
+        _apply_sqlite_migrations(conn)
+
     return get_database_path()

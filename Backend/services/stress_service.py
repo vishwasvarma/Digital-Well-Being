@@ -9,12 +9,20 @@ MODEL_VERSION = "phase5-heuristic-1"
 DEFAULT_CONFIDENCE = 0.5
 
 
+HEART_RATE_METRIC_TYPES = {"heart_rate", "heartrate", "hr"}
+
+
 def estimate_stress(gaming_sessions, physiological_records) -> dict:
-    """Estimate stress from the latest physiological reading and session data."""
+    """Estimate stress from the latest heart-rate reading and session data.
+
+    Vendor-provided "stress" scores are intentionally ignored: they are stored
+    as data but are not clinically validated measurements, so they never feed
+    this estimate.
+    """
     latest_hr = None
     for record in physiological_records or []:
         metric_type = str(record.get("metric_type") or "").lower()
-        if metric_type not in ("heart_rate", "heartrate", "hr"):
+        if metric_type not in HEART_RATE_METRIC_TYPES:
             continue
         value = float(record.get("metric_value") or 0.0)
         if latest_hr is None or str(record.get("timestamp") or "") > str(latest_hr.get("timestamp") or ""):
