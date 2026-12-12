@@ -1,12 +1,12 @@
-r"""Windows monitoring entry point.
+﻿"""Windows monitoring entry point.
 
-Collects all running processes, separates them into Game / Non-game / Unknown
-using the hybrid classifier, tracks game sessions, and prints a summary.
+Collects running processes, classifies games, tracks sessions, and optionally
+syncs process samples to the local FastAPI backend for the dashboard.
 
 Usage:
     python -m Windows.main --once
-    python -m Windows.main --loop --interval 30
-    python Windows\main.py --once
+    python -m Windows.main --loop --interval 10
+    python -m Windows.main --loop --interval 10 --api http://127.0.0.1:8000
 """
 
 import argparse
@@ -28,6 +28,7 @@ try:
     )
     from .game_classifier import classify_windows_processes
     from .session_tracker import SessionTracker
+    from .api_client import BackendClient, BackendNotConfiguredError
 except ImportError:
     # Allow python Windows\main.py (no parent package) as well as -m.
     from Windows.monitor import (  # type: ignore
@@ -37,6 +38,7 @@ except ImportError:
     )
     from Windows.game_classifier import classify_windows_processes  # type: ignore
     from Windows.session_tracker import SessionTracker  # type: ignore
+    from Windows.api_client import BackendClient, BackendNotConfiguredError  # type: ignore
 
 
 def collect_and_classify(use_online=True, use_cache=True, resource_interval=1.0):
@@ -136,7 +138,13 @@ def _print_sessions(tracker, session_event=None):
         )
 
 
-def run_once(use_online=True, use_cache=True, show_details=False, tracker=None):
+def _sync_processes_to_backend(api_client, processes):
+    if api_client is None:
+        return 0
+    return api_client.post_process_samples(processes, top_n=80)
+
+
+def run_once(use_online=True, use_cache=True, show_details=False, tracker=None, api_client=None):
     processes, grouped = collect_and_classify(
         use_online=use_online, use_cache=use_cache
     )
@@ -161,6 +169,13 @@ def run_once(use_online=True, use_cache=True, show_details=False, tracker=None):
         session_event = tracker.sync(grouped.get("Game", []), process_by_pid=process_by_pid)
         _print_sessions(tracker, session_event=session_event)
 
+    if api_client is not None:
+        try:
+            count = _sync_processes_to_backend(api_client, processes)
+            print(f"\nBackend sync: posted {count} process samples to {api_client.base_url}")
+        except Exception as exc:
+            print(f"\nBackend sync warning: {exc}")
+
     if show_details:
         try:
             from .monitor import display_process_details
@@ -171,7 +186,7 @@ def run_once(use_online=True, use_cache=True, show_details=False, tracker=None):
     return processes, grouped, session_event
 
 
-def run_loop(interval, use_online, use_cache):
+def run_loop(interval, use_online, use_cache, api_client=None):
     print(f"Monitoring every {interval}s. Press Ctrl+C to stop.")
     tracker = SessionTracker()
     resumed = tracker.load_active_sessions()
@@ -179,7 +194,7 @@ def run_loop(interval, use_online, use_cache):
         print(f"Resumed {resumed} active session(s) from previous run (will close if not running).")
     try:
         while True:
-            run_once(use_online=use_online, use_cache=use_cache, tracker=tracker)
+            run_once(use_online=use_online, use_cache=use_cache, tracker=tracker, api_client=api_client)
             time.sleep(max(1, interval))
     except KeyboardInterrupt:
         ended = tracker.end_all(status="ended")
@@ -199,7 +214,7 @@ def build_parser():
         "--loop", action="store_true", help="Run continuously until Ctrl+C"
     )
     parser.add_argument(
-        "--interval", type=int, default=30, help="Seconds between loop cycles"
+        "--interval", type=int, default=10, help="Seconds between loop cycles (default: 10)"
     )
     parser.add_argument(
         "--offline", action="store_true", help="Disable online game lookup"
@@ -210,6 +225,12 @@ def build_parser():
     parser.add_argument(
         "--details", action="store_true", help="Print full process details"
     )
+    parser.add_argument(
+        "--api", default="http://127.0.0.1:8000", help="Backend base URL for dashboard sync (set empty to disable)"
+    )
+    parser.add_argument(
+        "--no-api", action="store_true", help="Disable posting process samples to backend"
+    )
     return parser
 
 
@@ -217,10 +238,13 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     use_online = not args.offline
     use_cache = not args.no_cache
+    api_client = None
+    if not args.no_api and str(args.api).strip():
+        api_client = BackendClient(base_url=args.api)
 
     try:
         if args.loop:
-            run_loop(args.interval, use_online, use_cache)
+            run_loop(args.interval, use_online, use_cache, api_client=api_client)
         else:
             tracker = SessionTracker()
             tracker.load_active_sessions()
@@ -229,6 +253,7 @@ def main(argv=None):
                 use_cache=use_cache,
                 show_details=args.details,
                 tracker=tracker,
+                api_client=api_client,
             )
             # For --once, leave still-running games as active (not ended); do not close.
     except Exception:

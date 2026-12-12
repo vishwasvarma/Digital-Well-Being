@@ -1,46 +1,42 @@
-"""Stress estimation and persistence backed by the SQLite stress records."""
+﻿"""Stress estimation and persistence (Phase 7).
+
+Uses the explainable ML/heuristic module in ``backend.ml.stress_model``.
+Outputs are estimated stress indicators only (not medical diagnosis).
+"""
 
 from datetime import datetime, timezone
 
 from ..database import SessionLocal
 from ..models import StressRecord
+from .. import session_store
+from ..ml.stress_model import (
+    MODEL_VERSION,
+    build_feature_rows,
+    latest_prediction,
+    load_bundle,
+    train_and_persist,
+)
 
-MODEL_VERSION = "phase5-heuristic-1"
-DEFAULT_CONFIDENCE = 0.5
+DEFAULT_CONFIDENCE = 0.25
 
 
 HEART_RATE_METRIC_TYPES = {"heart_rate", "heartrate", "hr"}
 
 
 def estimate_stress(gaming_sessions, physiological_records) -> dict:
-    """Estimate stress from the latest heart-rate reading and session data.
+    """Return an estimated stress result.
 
-    Vendor-provided "stress" scores are intentionally ignored: they are stored
-    as data but are not clinically validated measurements, so they never feed
-    this estimate.
+    Keeps backward-compatible keys while adding model metadata.
     """
-    latest_hr = None
-    for record in physiological_records or []:
-        metric_type = str(record.get("metric_type") or "").lower()
-        if metric_type not in HEART_RATE_METRIC_TYPES:
-            continue
-        value = float(record.get("metric_value") or 0.0)
-        if latest_hr is None or str(record.get("timestamp") or "") > str(latest_hr.get("timestamp") or ""):
-            latest_hr = {"metric_value": value, "timestamp": record.get("timestamp")}
-
-    stress = 15.0
-    if latest_hr is not None:
-        stress += max(0.0, float(latest_hr.get("metric_value") or 0.0) - 70.0) * 0.05
-    for session in gaming_sessions or []:
-        if (session.get("session_status") or "") == "active":
-            stress += min(20.0, float(session.get("duration_seconds") or 0.0) / 3600.0 * 10.0)
-    estimated_stress = round(min(100.0, float(stress)), 2)
-    stress_category = "Low" if estimated_stress < 35 else ("Moderate" if estimated_stress < 60 else "High")
+    result = latest_prediction(gaming_sessions or [], physiological_records or [])
     return {
-        "estimated_stress": estimated_stress,
-        "stress_category": stress_category,
-        "model_version": MODEL_VERSION,
-        "confidence": DEFAULT_CONFIDENCE,
+        "estimated_stress": result.get("estimated_stress"),
+        "stress_category": result.get("stress_category") or "Insufficient Data",
+        "model_version": result.get("model_version") or MODEL_VERSION,
+        "confidence": result.get("confidence", DEFAULT_CONFIDENCE),
+        "explanation": result.get("explanation"),
+        "features": result.get("features"),
+        "estimation_mode": result.get("estimation_mode"),
     }
 
 
@@ -95,3 +91,77 @@ def list_stress_history(limit: int = 100, since=None) -> list:
         ]
     finally:
         db.close()
+
+
+def estimate_current_stress() -> dict:
+    """Estimate stress from current stored sessions and recent physiology."""
+    from ..services.physiology_service import list_records
+
+    sessions = session_store.list_sessions(limit=500)
+    phys = list_records(limit=500)
+    return estimate_stress(sessions, phys)
+
+
+def record_current_stress() -> dict:
+    """Compute and persist a current stress estimate."""
+    result = estimate_current_stress()
+    if result.get("estimated_stress") is None or result.get("stress_category") == "Insufficient Data":
+        return result
+    stored = add_stress_record(
+        estimated_stress=result["estimated_stress"],
+        stress_category=result["stress_category"],
+        model_version=result.get("model_version"),
+        confidence=result.get("confidence"),
+        timestamp=datetime.now(timezone.utc),
+    )
+    stored["explanation"] = result.get("explanation")
+    stored["features"] = result.get("features")
+    stored["estimation_mode"] = result.get("estimation_mode")
+    return stored
+
+
+def train_stress_model() -> dict:
+    """Train/compare candidate models on available stored data."""
+    try:
+        from ..services.physiology_service import list_records
+        from ..ml.stress_model import proxy_stress_score
+
+        sessions = session_store.list_sessions(limit=2000)
+        phys = list_records(limit=5000)
+        rows = build_feature_rows(sessions, phys)
+        for row in rows:
+            score, category, explanation = proxy_stress_score(row)
+            row["proxy_score"] = score
+            row["proxy_category"] = category
+            row["proxy_explanation"] = explanation
+        report = train_and_persist(rows)
+        report["feature_window_minutes"] = 5
+        report["model_artifact_exists"] = load_bundle() is not None
+        return report
+    except ModuleNotFoundError as exc:
+        return {
+            "status": "dependency_missing",
+            "message": f"ML training dependency missing: {exc.name}. Install scikit-learn to train/compare models. The API still provides transparent proxy fallback estimates.",
+            "model_comparison": [],
+        }
+
+
+def get_model_status() -> dict:
+    bundle = load_bundle()
+    if bundle is None:
+        return {
+            "model_version": MODEL_VERSION,
+            "artifact_present": False,
+            "status": "no_trained_artifact",
+            "message": "No trained ML artifact found. API can still return transparent proxy fallback estimates.",
+        }
+    return {
+        "model_version": bundle.get("model_version", MODEL_VERSION),
+        "artifact_present": True,
+        "status": "ready",
+        "selected_model": bundle.get("selected_model"),
+        "trained_at": bundle.get("trained_at"),
+        "training_rows": bundle.get("training_rows"),
+        "label_type": bundle.get("label_type"),
+        "label_warning": bundle.get("label_warning"),
+    }

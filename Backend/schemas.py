@@ -1,4 +1,4 @@
-"""Pydantic schemas for the backend REST API."""
+﻿"""Pydantic schemas for the backend REST API."""
 
 from datetime import datetime
 from typing import Any
@@ -164,6 +164,44 @@ class StressRecordResponse(BaseModel):
     model_version: str | None = None
     confidence: float | None = None
     timestamp: datetime | None = None
+
+
+class StressEstimateResponse(BaseModel):
+    estimated_stress: float | None = None
+    stress_category: str
+    model_version: str | None = None
+    confidence: float | None = None
+    estimation_mode: str | None = None
+    explanation: dict[str, Any] | None = None
+    features: dict[str, Any] | None = None
+    timestamp: datetime | None = None
+
+
+class ModelStatusResponse(BaseModel):
+    model_version: str | None = None
+    artifact_present: bool = False
+    status: str
+    selected_model: str | None = None
+    trained_at: str | None = None
+    training_rows: int | None = None
+    label_type: str | None = None
+    label_warning: str | None = None
+    message: str | None = None
+
+
+class ModelTrainingResponse(BaseModel):
+    status: str
+    message: str | None = None
+    model_version: str | None = None
+    selected_model: str | None = None
+    usable_windows: int | None = None
+    train_samples: int | None = None
+    test_samples: int | None = None
+    label_type: str | None = None
+    label_warning: str | None = None
+    model_comparison: list[dict[str, Any]] = []
+    feature_importance: dict[str, float] | None = None
+    artifact_path: str | None = None
 
 
 class OverviewResponse(BaseModel):

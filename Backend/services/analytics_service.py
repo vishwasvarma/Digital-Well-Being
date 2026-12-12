@@ -1,4 +1,4 @@
-"""Analytics services for gaming durations and stress information."""
+﻿"""Analytics services for gaming durations and stress information."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -64,7 +64,7 @@ def get_daily_summary(days: int = 7) -> list:
 
     today = datetime.now(timezone.utc).date()
     result = []
-    for offset in range(days, -1, -1):
+    for offset in range(days - 1, -1, -1):
         day = (today - timedelta(days=offset)).isoformat()
         bucket = buckets.get(day, {"gaming_seconds": 0.0, "session_count": 0})
         result.append({

@@ -26,7 +26,7 @@ def _to_response(row: dict) -> SessionResponse:
 
 @router.get("", response_model=list[SessionResponse])
 def list_sessions(
-    limit: int = Query(50, ge=1, le=500),
+    limit: int = Query(50, ge=1, le=2000),
     status_filter: str | None = Query(None, alias="status"),
 ) -> list[SessionResponse]:
     """Return gaming sessions, newest first."""
