@@ -1,0 +1,40 @@
+{
+  "records": [
+    {
+      "metric_type": "heart_rate",
+      "metric_value": 74,
+      "unit": "bpm",
+      "timestamp": "2026-12-08T10:00:00Z",
+      "device": "boat-xtend",
+      "data_quality": "good",
+      "is_clinically_validated": false
+    },
+    {
+      "metric_type": "heart_rate",
+      "metric_value": 79,
+      "unit": "bpm",
+      "timestamp": "2026-12-08T10:05:00Z",
+      "device": "boat-xtend",
+      "data_quality": "good",
+      "is_clinically_validated": false
+    },
+    {
+      "metric_type": "hrv",
+      "metric_value": 52,
+      "unit": "ms",
+      "timestamp": "2026-12-08T10:00:00Z",
+      "device": "boat-xtend",
+      "data_quality": "fair",
+      "is_clinically_validated": false
+    },
+    {
+      "metric_type": "stress_score",
+      "metric_value": 28,
+      "unit": null,
+      "timestamp": "2026-12-08T10:00:00Z",
+      "device": "boat-xtend",
+      "data_quality": "unknown",
+      "is_clinically_validated": false
+    }
+  ]
+}
