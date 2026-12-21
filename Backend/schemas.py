@@ -241,3 +241,77 @@ class ReportResponse(BaseModel):
     game_count: int = 0
     latest_stress_score: float | None = None
     summary: dict[str, Any] = {}
+
+
+class SleepRecordCreate(BaseModel):
+    sleep_date: str
+    sleep_start_time: datetime | None = None
+    wake_up_time: datetime | None = None
+    total_sleep_minutes: int
+    source: str = "manual"
+
+
+class SleepRecordResponse(BaseModel):
+    id: int
+    sleep_date: str
+    sleep_start_time: datetime | None = None
+    wake_up_time: datetime | None = None
+    total_sleep_minutes: int
+    source: str = "manual"
+    recorded_at: datetime | None = None
+
+
+class StepRecordCreate(BaseModel):
+    record_date: str
+    total_steps: int
+    source: str = "manual"
+
+
+class StepRecordResponse(BaseModel):
+    id: int
+    record_date: str
+    total_steps: int
+    source: str = "manual"
+    recorded_at: datetime | None = None
+
+
+class WaterRecordCreate(BaseModel):
+    record_date: str
+    water_amount_ml: int
+    source: str = "manual"
+
+
+class WaterRecordResponse(BaseModel):
+    id: int
+    record_date: str
+    water_amount_ml: int
+    source: str = "manual"
+    is_estimated: bool = False
+    recorded_at: datetime | None = None
+
+
+class HealthOverviewResponse(BaseModel):
+    date: str
+    sleep: dict[str, Any] | None = None
+    steps: dict[str, Any] | None = None
+    water: dict[str, Any] | None = None
+    gaming: dict[str, Any] | None = None
+
+
+class NotificationCreate(BaseModel):
+    notification_type: str
+    message: str
+
+
+class NotificationResponse(BaseModel):
+    id: int
+    notification_type: str
+    message: str
+    creation_time: datetime | None = None
+    read_status: bool = False
+
+
+class AlertEvaluationResponse(BaseModel):
+    created: list[NotificationResponse] = []
+    notifications: list[NotificationResponse] = []
+

@@ -7,6 +7,7 @@ const links = [
   ["/analytics", "Game Analytics"],
   ["/resources", "Resource Monitoring"],
   ["/wellbeing", "Well-Being"],
+  ["/health", "Health & Lifestyle"],
   ["/reports", "Reports"],
   ["/settings", "Settings"],
 ];

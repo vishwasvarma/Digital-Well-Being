@@ -124,3 +124,48 @@ class Notification(Base):
     message: Mapped[str] = mapped_column(String, nullable=False)
     creation_time: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     read_status: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class SleepRecord(Base):
+    """A daily sleep record (manual or imported)."""
+
+    __tablename__ = "sleep_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sleep_date: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    sleep_start_time: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    wake_up_time: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    total_sleep_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    source: Mapped[str] = mapped_column(String, nullable=False, default="manual")
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_utcnow
+    )
+
+
+class StepRecord(Base):
+    """A daily step count record (manual or imported)."""
+
+    __tablename__ = "step_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    record_date: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    total_steps: Mapped[int] = mapped_column(Integer, nullable=False)
+    source: Mapped[str] = mapped_column(String, nullable=False, default="manual")
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_utcnow
+    )
+
+
+class WaterRecord(Base):
+    """A daily water intake record (manual or imported)."""
+
+    __tablename__ = "water_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    record_date: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    water_amount_ml: Mapped[int] = mapped_column(Integer, nullable=False)
+    source: Mapped[str] = mapped_column(String, nullable=False, default="manual")
+    is_estimated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_utcnow
+    )

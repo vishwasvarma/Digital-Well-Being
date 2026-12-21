@@ -39,20 +39,27 @@ web + Python backend only. There is no Android application.**
 | Gaming session tracking (SQLite, multi-process, resume/close)  | Working                  |
 | FastAPI backend API (SQLite storage)                        | Working                  |
 | Physiological provider architecture (mock + CSV/JSON import)| Working (Phase 6)        |
-| Web UI / ML / live smartwatch integration                  | Pending                  |
+| React web dashboard / health & lifestyle pages              | Working                  |
+| ML stress training and explainable estimates                | Working                  |
+| Alerts and persisted reminders                              | Working                  |
+| PDF / CSV / Excel report generation                         | Working                  |
+| Live smartwatch hardware integration                        | Pending (next phase)     |
 
 ### Project layout (actual)
 
 ```text
 D:\Digital-Well-Being\
-    Backend\        # config, cache, IGDB/RAWG services, hybrid classifier
-    Windows\        # process monitor modules + entry point
-    Frontend\       # (empty, planned)
-    Model\          # (empty, planned)
+    Backend\        # FastAPI, database, services, physiology providers, ML
+    Windows\        # process monitor, CLI, and PySide6 desktop app
+    Frontend\       # React + Vite dashboard
+    Model\          # reserved for future standalone model experiments
     venv\           # Python virtual environment (not committed)
 ```
 
 ### Quick start
+
+See `RUN_LOCALLY.md` for the full backend/frontend/desktop setup. The Windows
+monitor can also be used stand-alone:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
@@ -86,10 +93,11 @@ RAWG_API_KEY=            # optional
   `Windows\` is the working implementation.
 - The hybrid classifier only returns `Game` with sufficient evidence. A missing
   online match produces `Unknown`, never `Non-game`.
-- Session tracking is stored in SQLite and served through the new FastAPI backend (Phase 5 added the REST API); the Windows monitor client is not wired to the backend yet.
-- Physiological data uses a provider architecture (Phase 6): a mock provider and a CSV/JSON import provider are working. Live smartwatch hardware integration is intentionally deferred until a device is available.
+- Session tracking is stored in SQLite and served through the FastAPI backend; the Windows CLI/desktop monitor writes to the same local database and can post process samples through the API.
+- Physiological data uses a provider architecture: mock and CSV/JSON import providers are working. Live smartwatch hardware integration is intentionally deferred until data access is confirmed; see `WATCH_INTEGRATION.md`.
 - Vendor smartwatch stress scores are stored as unvalidated data and never treated as clinical measurements.
-- React dashboard and ML-based stress prediction are pending later phases.
+- ML training needs `scikit-learn`; without a trained artifact the API returns a transparent proxy estimate. PDF/Excel reports need `reportlab`/`openpyxl`, while CSV always works.
+- Run instructions for all implemented components are in `RUN_LOCALLY.md`.
 
 ---
 

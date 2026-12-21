@@ -1,4 +1,6 @@
-﻿import { api } from "../services/api";
+﻿import { useState } from "react";
+import { api } from "../services/api";
+
 import { useApi } from "../hooks/useApi";
 import BarChart from "../charts/BarChart";
 import { formatDuration, stressTone } from "../services/format";
@@ -8,7 +10,16 @@ export default function Overview() {
   const { data: daily } = useApi(() => api.daily(7), [], { intervalMs: 10000 });
   const { data: sessions } = useApi(() => api.sessions(50), [], { intervalMs: 10000 });
   useApi(() => api.games(), [], { intervalMs: 30000 });
+  const { data: alerts, reload: reloadAlerts } = useApi(() => api.alerts(20), [], { intervalMs: 30000 });
+  const [alertBusy, setAlertBusy] = useState(false);
   const sessionRows = Array.isArray(sessions) ? sessions : [];
+
+  async function evaluateAlerts() {
+    setAlertBusy(true);
+    try { await api.evaluateAlerts(); await reloadAlerts(); }
+    finally { setAlertBusy(false); }
+  }
+
   const current = sessionRows.find((s) => s.session_status === "active");
   const topGames = Object.entries(sessionRows.reduce((acc, s) => {
     const k = s.game_name || "Unknown"; acc[k] = (acc[k] || 0) + (Number(s.duration_seconds) || 0); return acc;
@@ -45,7 +56,18 @@ export default function Overview() {
         </div>
       </div>
       <div className="card" style={{ marginTop: 16 }}>
+        <div className="toolbar">
+          <h3>Alerts &amp; Reminders</h3>
+          <button className="btn secondary" disabled={alertBusy} onClick={evaluateAlerts}>{alertBusy ? "Checking..." : "Check Alerts"}</button>
+        </div>
+        <ul className="list">
+          {(alerts || []).map((a) => <li key={a.id}><span>{a.message}</span><span className="muted">{a.notification_type}{a.read_status ? " · read" : ""} {a.read_status ? "" : <button className="btn secondary" onClick={async () => { await api.readAlert(a.id); await reloadAlerts(); }}>Mark read</button>}</span></li>)}
+          {!(alerts || []).length && <li className="muted">No alerts yet. Desktop reminders and rule checks appear here.</li>}
+        </ul>
+      </div>
+      <div className="card" style={{ marginTop: 16 }}>
         <h3>Recent Sessions</h3>
+
         <div className="table-wrap"><table><thead><tr><th>Game</th><th>Status</th><th>Duration</th><th>Detection</th></tr></thead>
         <tbody>{sessionRows.slice(0, 8).map(s => <tr key={s.session_id}><td>{s.game_name || "Unknown"}</td><td><span className={`pill ${s.session_status === "active" ? "good" : ""}`}>{s.session_status}</span></td><td>{formatDuration(s.duration_seconds)}</td><td className="muted">{s.detection_source || "-"}</td></tr>)}{!sessionRows.length && <tr><td colSpan="4" className="muted">No sessions found.</td></tr>}</tbody></table></div>
       </div>

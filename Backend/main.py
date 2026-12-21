@@ -7,8 +7,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .database import init_db
 from .routes import (
+    alert_routes,
     analytics_routes,
     game_routes,
+    health_routes,
     physiology_routes,
     process_routes,
     report_routes,
@@ -59,6 +61,9 @@ app.include_router(stress_router)
 app.include_router(report_routes.router)
 app.include_router(settings_routes.router)
 app.include_router(physiology_routes.router)
+app.include_router(health_routes.router)
+app.include_router(alert_routes.router)
+
 
 
 if __name__ == "__main__":
